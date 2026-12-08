@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-toolkit
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: Skip
+spec:
+  containers:
+    - name: debug
+      image: nicolaka/netshoot # 强大的网络排障镜像
+      command: ["sleep", "infinity"]
+      # 平时不创建，真正遇到网络问题时，在 Argo CD UI 点击运行
