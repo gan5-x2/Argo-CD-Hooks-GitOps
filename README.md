@@ -27,7 +27,7 @@ Argo CD 的 Hook 本质上是带有特定 Annotation 的普通 Kubernetes 资源
 
 我们将 SQL 脚本放在 ConfigMap 中，并将它标记为 `PreSync` 且波次设为 `-1`，确保它最先被创建
 
-yaml
+daily-journal-migration-sql
 
 ```
 apiVersion: v1
@@ -53,7 +53,7 @@ data:
 
 波次设为 `0`，排在 ConfigMap 之后执行
 
-yaml
+daily-journal-db-migrate
 
 ```
 apiVersion: batch/v1
@@ -116,7 +116,7 @@ spec:
 **背景**：代码更新完毕，Pod 也变成了 Running，但这并不代表业务真的可用。我们需要一个 `PostSync` 钩子来验证新功能是否生效。
 **方案**：启动一个 `curl` 容器，向 `DailyJournal` 发起真实的 API 请求
 
-yaml
+daily-journal-postsync-smoke-test.yaml
 
 ```
 apiVersion: batch/v1
@@ -158,7 +158,7 @@ spec:
 **背景**：冒烟测试通过后，团队需要收到一条钉钉/企业微信通知。
 **方案**：使用 `sync-wave: "1"`，确保通知 Job 一定排在冒烟测试（默认波次 0）之后执行
 
-yaml
+daily-journal-postsync-notify.yaml
 
 ```
 apiVersion: batch/v1
@@ -198,7 +198,7 @@ spec:
 **背景**：如果上述的同步或冒烟测试失败，我们需要保留现场，并通知运维人员排查
 **方案**：`SyncFail` 钩子会在同步进入 Degraded 或失败时触发
 
-yaml
+daily-journal-syncfail-alert.yaml
 
 ```
 apiVersion: v1
@@ -231,7 +231,7 @@ spec:
 **背景**：日常排障时，开发人员需要一个预装了 `mysql-client` 和 `curl` 的纯净容器来测试内网网络，但又不想让它一直挂在集群里
 **方案**：使用 `Skip` 钩子。它平时同步时会被 ArgoCD 彻底忽略，只有当你手动在 ArgoCD UI 里点击执行时，它才会被创建
 
-yaml
+daily-journal-skip-debug-toolkit.yaml
 
 ```
 apiVersion: v1
@@ -257,7 +257,6 @@ spec:
 
 配置好这些 Hook 后，通过命令行见证其执行：
 
-bash
 
 ```
 # 1. 手动触发同步（会依次执行 PreSync -> 主应用 -> PostSync）
