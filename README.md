@@ -27,7 +27,7 @@ Argo CD 的 Hook 本质上是带有特定 Annotation 的普通 Kubernetes 资源
 
 我们将 SQL 脚本放在 ConfigMap 中，并将它标记为 `PreSync` 且波次设为 `-1`，确保它最先被创建
 
-daily-journal-migration-sql
+daily-journal-migration-sql.yaml
 
 ```
 apiVersion: v1
@@ -53,7 +53,7 @@ data:
 
 波次设为 `0`，排在 ConfigMap 之后执行
 
-daily-journal-db-migrate
+daily-journal-db-migrate.yaml
 
 ```
 apiVersion: batch/v1
@@ -266,7 +266,7 @@ argocd app sync daily-journal
 argocd app get daily-journal
 
 # 3. 如果冒烟测试失败，查看特定 Hook 的日志
-kubectl -n default logs job/daily-journal-smoke-test
+kubectl -n default logs job/daily-journal-postsync-smoke-test
 
 # 4. 快速查看当前有哪些残留的 Hook Job
 kubectl -n default get jobs -o json | jq '.items[] | select(.metadata.annotations["argocd.argoproj.io/hook"] != null) | .metadata.name'
