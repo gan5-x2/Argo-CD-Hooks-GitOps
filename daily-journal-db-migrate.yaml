@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: daily-journal-db-migrate
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "0" # 晚于上面 ConfigMap 的 -1
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2 # 允许网络抖动重试
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: mysql:8.0
+          command: ["bash", "-c"]
+          args:
+            - |
+              # 等待数据库端口就绪
+              for i in $(seq 1 60); do
+                mysqladmin ping -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" --silent && break
+                sleep 1
+              done
+              # 执行挂载进来的 SQL 脚本
+              mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" < /sql/upgrade.sql
+          env:
+            - name: DB_HOST
+              value: mysql.default.svc.cluster.local
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_NAME
+              value: daily_journal
+            - name: DB_USER
+              value: root
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret # 你的密码 Secret
+                  key: root-password
+          volumeMounts:
+            - name: sql-file
+              mountPath: /sql
+      volumes:
+        - name: sql-file
+          configMap:
+            name: daily-journal-migration-sql
