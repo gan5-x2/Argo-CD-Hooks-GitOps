@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: notify-deploy-success
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/sync-wave: "1" # 排在冒烟测试后
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: notify
+          image: curlimages/curl:8.6.0
+          command: ["sh", "-c"]
+          args:
+            - |
+              curl -fsS -X POST \
+                'https://oapi.dingtalk.com/robot/send?access_token=你的机器人Token' \
+                -H 'Content-Type: application/json' \
+                -d '{
+                  "msgtype": "text",
+                  "text": {"content": "DailyJournal 新版本发布成功，冒烟测试通过！"}
+                }'
