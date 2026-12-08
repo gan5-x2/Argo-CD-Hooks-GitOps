@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36046720/README.md)
 # 玩转 Argo CD Hooks：基于 GitOps 的微服务全生命周期编排
 
 在云原生 GitOps 落地过程中，Argo CD 凭借“以 Git 为单一事实来源”的理念，解决了“部署最终态”的问题。然而，在实际的微服务交付中，单纯的声明式同步往往不够。
