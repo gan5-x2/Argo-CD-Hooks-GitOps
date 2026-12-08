@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: daily-journal-migration-sql
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-1" # 优先于迁移 Job 创建
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+data:
+  upgrade.sql: |
+    -- 为开支表补充软删除字段
+    ALTER TABLE expense ADD COLUMN is_deleted TINYINT(1) DEFAULT 0 COMMENT '是否删除';
+    -- 为常用查询增加索引
+    ALTER TABLE expense ADD INDEX idx_is_deleted (is_deleted);
