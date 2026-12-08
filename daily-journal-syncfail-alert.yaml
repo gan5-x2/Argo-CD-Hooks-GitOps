@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sync-fail-debugger
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: SyncFail
+    argocd.argoproj.io/hook-delete-policy: HookFailed # 失败后保留，供开发排查
+spec:
+  containers:
+    - name: alert
+      image: curlimages/curl:8.6.0
+      command: ["sh", "-c"]
+      args:
+        - |
+          # 发送告警，并附带一些排查信息
+          curl -s -X POST 'https://oapi.dingtalk.com/robot/send?access_token=你的Token' \
+            -H 'Content-Type: application/json' \
+            -d '{"msgtype": "text", "text": {"content": "🚨 警告：DailyJournal 同步失败，请立即检查 ArgoCD 面板！"}}'
