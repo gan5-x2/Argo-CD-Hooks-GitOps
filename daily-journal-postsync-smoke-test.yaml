@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: daily-journal-smoke-test
+  namespace: default
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded # 测试通过就自动删掉，别占地方
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: smoke
+          image: curlimages/curl:8.6.0
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e # 任何一步失败立刻退出
+              echo "1. 探活..."
+              curl -fsS http://daily-journal.default.svc:8080/actuator/health
+              
+              echo "2. 业务接口冒烟（模拟新增一笔开支）..."
+              curl -fsS -X POST http://daily-journal.default.svc:8080/api/expense \
+                -H 'Content-Type: application/json' \
+                -d '{"amount": 99.9, "category": "SMOKE-TEST", "remark": "ArgoCD Hook 测试"}'
